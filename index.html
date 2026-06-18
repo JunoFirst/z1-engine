@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Kawasaki 900 (Z1) — DOHC Inline-Four · Exploded View</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0d12;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* control panel */
+  #panel { position: fixed; top: 14px; left: 14px; width: 260px; z-index: 10;
+    background: rgba(13,18,26,.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.10); border-radius: 14px; padding: 15px 15px 13px;
+    color: #e8edf6; box-shadow: 0 14px 44px rgba(0,0,0,.55); }
+  #panel h1 { font-size: 14px; margin: 0 0 1px; letter-spacing: .2px; }
+  #panel .sub { font-size: 11px; color: #8ad0a4; margin: 0 0 13px; font-weight: 600; }
+  .ctl { margin: 13px 0 0; }
+  .ctl .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .ctl label { font-size: 12.5px; color: #dbe3ee; }
+  .ctl .val { font-size: 11px; color: #8fa0b6; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 4px;
+    background: linear-gradient(90deg, #1ea35a, #2a3340); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px;
+    border-radius: 50%; background: #eef4fb; border: 2px solid #1ea35a; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 14px; }
+  .btns button { font-size: 12px; color: #e6eef8; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 8px 4px; cursor: pointer; }
+  .btns button:hover { background: rgba(30,163,90,.22); border-color: rgba(30,163,90,.55); }
+  .btns button.on { background: rgba(30,163,90,.30); border-color: #1ea35a; }
+  .hint { font-size: 10.5px; color: #76859a; margin-top: 12px; line-height: 1.5; }
+  .hint b { color: #9fb0c4; font-weight: 600; }
+
+  /* slim the panel on phones (e.g. iPhone portrait ~393px) */
+  @media (max-width: 480px) {
+    #panel { width: 198px; top: 10px; left: 10px; padding: 12px 12px 10px; border-radius: 12px; }
+    #panel h1 { font-size: 13px; }
+    #panel .sub { font-size: 10px; margin-bottom: 10px; }
+    .ctl { margin-top: 11px; }
+    .ctl label { font-size: 12px; }
+    .btns { gap: 6px; margin-top: 11px; }
+    .btns button { padding: 7px 2px; font-size: 11px; }
+    .hint { font-size: 10px; margin-top: 10px; }
+  }
+
+  #load { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+    gap: 14px; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, #10161f, #06080c); color: #c7d2e0; }
+  #load .ring { width: 40px; height: 40px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.14); border-top-color: #1ea35a; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #load .t { font-size: 13px; }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="panel">
+    <h1>Kawasaki 900 — Z1</h1>
+    <p class="sub">903 cc · 66 × 66 mm · DOHC air-cooled four</p>
+
+    <div class="ctl">
+      <div class="top"><label for="explode">Assembled → Exploded</label><span class="val" id="explodeV">0%</span></div>
+      <input type="range" id="explode" min="0" max="100" value="0">
+    </div>
+
+    <div class="ctl">
+      <div class="top"><label for="rpm">Engine speed</label><span class="val" id="rpmV">1,000 rpm</span></div>
+      <input type="range" id="rpm" min="0" max="100" value="0">
+    </div>
+
+    <div class="btns">
+      <button id="pause">⏸ Pause</button>
+      <button id="spin" class="on">⟳ Auto-rotate</button>
+      <button id="ghostBtn" class="on">◍ Ghost cases</button>
+      <button id="reset">⌖ Reset view</button>
+    </div>
+
+    <p class="hint"><b>Drag</b> to orbit · <b>scroll</b> to zoom. Slide to explode the cases and watch the
+    pistons, rods, valves &amp; crank keep running.</p>
+  </div>
+
+  <div id="load"><div class="ring"></div><div class="t">Machining the engine…</div></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+// ---------------------------------------------------------------------------
+// Renderer / scene / camera
+// ---------------------------------------------------------------------------
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0d12);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(15, 9, 21);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(0, 3, 0);
+controls.minDistance = 6;
+controls.maxDistance = 70;
+
+// Studio environment for crisp metal reflections (procedural — no asset needed)
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+// Key/fill/rim lighting
+scene.add(new THREE.HemisphereLight(0xbfd4ef, 0x141a22, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(10, 18, 12); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88ffbb, 0.9); rim.position.set(-14, 6, -10); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xa9c7ff, 0.5); fill.position.set(-8, -4, 12); scene.add(fill);
+
+// soft ground shadow disc (faux)
+{
+  const g = new THREE.Mesh(
+    new THREE.CircleGeometry(20, 64),
+    new THREE.MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.55 })
+  );
+  g.rotation.x = -Math.PI / 2; g.position.y = -4.4; scene.add(g);
+}
+
+// ---------------------------------------------------------------------------
+// Materials
+// ---------------------------------------------------------------------------
+const M = {
+  aluPolish: new THREE.MeshStandardMaterial({ color: 0xc2c9d0, metalness: 0.95, roughness: 0.26 }),
+  aluCase:   new THREE.MeshStandardMaterial({ color: 0xaab2bb, metalness: 0.9,  roughness: 0.34 }),
+  finDark:   new THREE.MeshStandardMaterial({ color: 0x767d86, metalness: 0.85, roughness: 0.5  }),
+  head:      new THREE.MeshStandardMaterial({ color: 0x9aa2ab, metalness: 0.9,  roughness: 0.36 }),
+  cover:     new THREE.MeshStandardMaterial({ color: 0x848c95, metalness: 0.88, roughness: 0.42 }),
+  steel:     new THREE.MeshStandardMaterial({ color: 0xccd2da, metalness: 1.0,  roughness: 0.24 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x9197a0, metalness: 1.0,  roughness: 0.34 }),
+  piston:    new THREE.MeshStandardMaterial({ color: 0xdde1e6, metalness: 0.82, roughness: 0.38 }),
+  crank:     new THREE.MeshStandardMaterial({ color: 0xb7bdc6, metalness: 1.0,  roughness: 0.28 }),
+  ceramic:   new THREE.MeshStandardMaterial({ color: 0xf2ece0, metalness: 0.0,  roughness: 0.55 }),
+  copper:    new THREE.MeshStandardMaterial({ color: 0xc0743b, metalness: 1.0,  roughness: 0.4  }),
+  green:     new THREE.MeshStandardMaterial({ color: 0x119b53, metalness: 0.35, roughness: 0.45 }),
+  black:     new THREE.MeshStandardMaterial({ color: 0x1b1f25, metalness: 0.5,  roughness: 0.6  }),
+};
+
+// ---------------------------------------------------------------------------
+// Geometry helpers
+// ---------------------------------------------------------------------------
+function roundedBoxGeo(w, h, d, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  r = Math.min(r, w / 2 - 0.001, h / 2 - 0.001);
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const bev = Math.min(0.05, r * 0.6);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - bev * 2, bevelEnabled: true,
+    bevelThickness: bev, bevelSize: bev, bevelSegments: 2, steps: 1 });
+  g.translate(0, 0, -(d - bev * 2) / 2);
+  g.computeVertexNormals();
+  return g;
+}
+const mesh = (geo, mat) => new THREE.Mesh(geo, mat);
+
+// ---------------------------------------------------------------------------
+// Engine parameters (inline-four, Z1 proportions: square 66×66)
+// ---------------------------------------------------------------------------
+const N = 4;                          // cylinders
+const P = 2.25;                       // bore pitch
+const XS = [0, 1, 2, 3].map(i => (i - 1.5) * P);
+// Z1 is "square": bore 66 mm == stroke 66 mm → bore diameter == stroke,
+// so piston radius (RP) == crank radius (CR). Rod ≈ 113 mm (rod/stroke ≈ 1.71).
+const CR = 0.75;                      // crank radius = stroke / 2  (stroke = bore)
+const RP = 0.75;                      // piston / bore radius      (2·RP == 2·CR ⇒ square)
+const ROD = 2.55;                     // connecting-rod length (~3.4 × crank radius)
+const PHASE = [0, Math.PI, Math.PI, 0];     // inline-4: outer pistons together, inner opposite
+const FIRE = [0, 180, 540, 360];            // firing order 1-2-4-3 (deg of crank)
+
+const engine = new THREE.Group();
+scene.add(engine);
+
+const explodeList = [];   // { obj, vec:THREE.Vector3 }
+const ghostMats = [];     // materials that fade out when exploded
+function explodable(obj, vec) { obj.userData.base = obj.position.clone(); explodeList.push({ obj, vec }); return obj; }
+function ghost(mat) { mat.transparent = true; ghostMats.push(mat); return mat; }
+let blockGroup, headGroup, coverGroup;
+
+// ---------------------------------------------------------------------------
+// Crankcase (lower) — polished aluminium
+// ---------------------------------------------------------------------------
+{
+  const g = new THREE.Group();
+  const caseMat = ghost(M.aluPolish.clone());
+  const upper = mesh(roundedBoxGeo(9.4, 1.9, 2.8, 0.3), caseMat); upper.position.y = 0.55; g.add(upper);
+  const sump = mesh(roundedBoxGeo(8.4, 1.3, 2.3, 0.35), caseMat); sump.position.y = -0.9; g.add(sump);
+  // bolt bosses
+  for (const x of [-4.2, -1.4, 1.4, 4.2]) for (const z of [-1.3, 1.3]) {
+    const b = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.4, 12), M.steelDark);
+    b.position.set(x, 1.5, z); g.add(b);
+  }
+  // case-half seam
+  const seam = mesh(new THREE.BoxGeometry(9.5, 0.05, 2.85), M.black); seam.position.y = 1.45; g.add(seam);
+  engine.add(g);
+  explodable(g, new THREE.Vector3(0, -2.0, 0));
+}
+
+// ---------------------------------------------------------------------------
+// Finned cylinder block (air-cooled jug)
+// ---------------------------------------------------------------------------
+{
+  const g = new THREE.Group();
+  const finMat = ghost(M.finDark.clone());
+  const yBot = 1.7, yTop = 4.5, fins = 15;
+  for (let i = 0; i < fins; i++) {
+    const t = i / (fins - 1);
+    const y = yBot + t * (yTop - yBot);
+    const wob = 1 - 0.12 * Math.sin(t * Math.PI);          // gentle taper
+    const fin = mesh(roundedBoxGeo(9.1 * wob, 0.13, 2.25 * wob, 0.18), finMat);
+    fin.position.y = y; g.add(fin);
+  }
+  // inner core tying fins together
+  const core = mesh(roundedBoxGeo(8.6, yTop - yBot, 1.7, 0.2), finMat);
+  core.position.y = (yBot + yTop) / 2; g.add(core);
+  blockGroup = g; engine.add(g);
+  explodable(g, new THREE.Vector3(0, 2.6, 0));
+}
+
+// ---------------------------------------------------------------------------
+// Cylinder head
+// ---------------------------------------------------------------------------
+{
+  const g = new THREE.Group();
+  const hMat = ghost(M.head.clone());
+  const body = mesh(roundedBoxGeo(9.1, 1.1, 2.4, 0.22), hMat); body.position.y = 5.05; g.add(body);
+  // a couple of head fins
+  for (let i = 0; i < 3; i++) {
+    const f = mesh(roundedBoxGeo(9.1, 0.1, 2.5 - i * 0.1, 0.16), hMat);
+    f.position.y = 4.62 + i * 0.16; g.add(f);
+  }
+  // exhaust-port stubs (front) and intake (back)
+  for (const x of XS) {
+    const ex = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.7, 16), hMat);
+    ex.rotation.x = Math.PI / 2; ex.position.set(x, 5.0, 1.45); g.add(ex);
+    const inn = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.6, 16), hMat);
+    inn.rotation.x = Math.PI / 2; inn.position.set(x, 5.1, -1.4); g.add(inn);
+  }
+  headGroup = g; engine.add(g);
+  explodable(g, new THREE.Vector3(0, 4.6, 0));
+}
+
+// ---------------------------------------------------------------------------
+// Cam cover (top) with fins + green DOHC accent
+// ---------------------------------------------------------------------------
+{
+  const g = new THREE.Group();
+  const cMat = ghost(M.cover.clone());
+  const lid = mesh(roundedBoxGeo(9.0, 0.9, 2.5, 0.28), cMat); lid.position.y = 6.05; g.add(lid);
+  for (let i = 0; i < 4; i++) {
+    const f = mesh(roundedBoxGeo(8.6 - i * 0.2, 0.09, 2.5 - i * 0.18, 0.14), cMat);
+    f.position.y = 6.3 + i * 0.12; g.add(f);
+  }
+  const stripe = mesh(roundedBoxGeo(9.02, 0.34, 0.5, 0.1), ghost(M.green.clone()));
+  stripe.position.set(0, 6.05, 1.05); g.add(stripe);
+  coverGroup = g; engine.add(g);
+  explodable(g, new THREE.Vector3(0, 8.6, 0));
+}
+
+// ---------------------------------------------------------------------------
+// Crankshaft (central, rotates about X) — journals, webs, pins, flywheel
+// ---------------------------------------------------------------------------
+const crankGroup = new THREE.Group();
+{
+  // main journals — on the crank axis, ONLY in the gaps between throws (never across a
+  // cylinder plane). So a conrod swinging past bottom-dead-centre crosses the centreline
+  // through empty space, and the crank is only ever touched at its offset pin.
+  const journal = (xc, len) => {
+    const j = mesh(new THREE.CylinderGeometry(0.27, 0.27, len, 18), M.crank);
+    j.rotation.z = Math.PI / 2; j.position.x = xc; crankGroup.add(j);
+  };
+  journal(-2.25, 1.45); journal(0, 1.45); journal(2.25, 1.45);   // between adjacent cylinders
+  journal(-4.35, 1.5);  journal(4.35, 1.5);                      // outer ends → gear / flywheel
+  for (let i = 0; i < N; i++) {
+    const x = XS[i], up = PHASE[i] === 0 ? 1 : -1;
+    // crank pin (parallel to X) at crank radius — the rod's big end rides here
+    const pin = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.84, 16), M.crank);
+    pin.rotation.z = Math.PI / 2; pin.position.set(x, up * CR, 0); crankGroup.add(pin);
+    // two cheeks / counterweights flanking the rod (rod runs BETWEEN them, on the pin).
+    // The mass sits opposite the pin, and the cheeks stay clear of the rod's swing.
+    for (const dx of [-0.42, 0.42]) {
+      const cheek = mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 30), M.crank);
+      cheek.rotation.z = Math.PI / 2;           // disc axis along the crank (X)
+      cheek.position.set(x + dx, -up * 0.25, 0); // offset away from the pin → counterweight
+      crankGroup.add(cheek);
+    }
+  }
+  // flywheel + primary gear on the right end
+  const fly = mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.4, 36), M.steelDark);
+  fly.rotation.z = Math.PI / 2; fly.position.x = 5.1; crankGroup.add(fly);
+  const gear = mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.35, 28), M.steel);
+  gear.rotation.z = Math.PI / 2; gear.position.x = -5.0; crankGroup.add(gear);
+  engine.add(crankGroup);
+}
+
+// ---------------------------------------------------------------------------
+// Pistons + connecting rods (one live mechanism, stays centred while exploding)
+// ---------------------------------------------------------------------------
+const pistons = [], rods = [];
+for (let i = 0; i < N; i++) {
+  const x = XS[i];
+  // piston: crown + skirt + wrist pin, local origin AT the wrist pin
+  const pg = new THREE.Group();
+  const crown = mesh(new THREE.CylinderGeometry(RP, RP, 0.55, 28), M.piston); crown.position.y = 0.62; pg.add(crown);
+  const ring1 = mesh(new THREE.CylinderGeometry(RP + 0.02, RP + 0.02, 0.06, 28), M.steelDark); ring1.position.y = 0.42; pg.add(ring1);
+  const skirt = mesh(new THREE.CylinderGeometry(RP - 0.04, RP - 0.06, 0.7, 28, 1, true), M.piston); skirt.position.y = 0.05; pg.add(skirt);
+  const wp = mesh(new THREE.CylinderGeometry(0.13, 0.13, RP * 2.1, 14), M.steel); wp.rotation.z = Math.PI / 2; pg.add(wp);
+  pg.position.x = x; engine.add(pg); pistons.push(pg);
+
+  // connecting rod: big end (y=0) → small end (y=ROD)
+  const rg = new THREE.Group();
+  const beam = mesh(new THREE.BoxGeometry(0.16, ROD - 0.35, 0.46), M.steel); beam.position.y = ROD / 2; rg.add(beam);
+  const big = mesh(new THREE.TorusGeometry(0.34, 0.13, 14, 24), M.steel); big.rotation.y = Math.PI / 2; rg.add(big);
+  const bigcap = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 8), M.steelDark); bigcap.rotation.z = Math.PI / 2; rg.add(bigcap);
+  const small = mesh(new THREE.TorusGeometry(0.19, 0.09, 12, 20), M.steel); small.rotation.y = Math.PI / 2; small.position.y = ROD; rg.add(small);
+  engine.add(rg); rods.push(rg);
+}
+
+// ---------------------------------------------------------------------------
+// Twin camshafts (DOHC) — exhaust (front), intake (back)
+// ---------------------------------------------------------------------------
+// One reusable cam-lobe profile: a base circle with a nose bump pointing +Y, with the
+// extrude axis baked to X so each lobe only needs a rotation about the cam axis.
+function makeLobeGeo() {
+  const rb = 0.28, noseH = 0.3, half = THREE.MathUtils.degToRad(62), pts = [];
+  for (let a = 0; a <= 360; a += 5) {
+    const psi = THREE.MathUtils.degToRad(a);
+    const d = Math.atan2(Math.sin(psi - Math.PI / 2), Math.cos(psi - Math.PI / 2)); // dev. from +Y
+    const nose = Math.abs(d) < half ? noseH * 0.5 * (1 + Math.cos(Math.PI * d / half)) : 0;
+    const r = rb + nose;
+    pts.push(new THREE.Vector2(r * Math.cos(psi), r * Math.sin(psi)));
+  }
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts),
+    { depth: 0.34, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, steps: 1 });
+  geo.translate(0, 0, -0.17); geo.rotateY(Math.PI / 2); geo.computeVertexNormals();
+  return geo;
+}
+const LOBE_GEO = makeLobeGeo();
+
+// Valve events (crank degrees), staggered by the 1-2-4-3 firing order. Exhaust opens late,
+// intake opens around TDC → they overlap near TDC, exactly as on a real Z1.
+const EX_C = FIRE.map(f => f + 250), IN_C = FIRE.map(f => f + 470);
+
+// A lobe's nose points straight DOWN onto its follower exactly when that valve is fully
+// open: open at crank angle C  →  cam has turned C/2  →  lobe local angle λ = 180° − C/2.
+function buildCam(centresDeg) {
+  const g = new THREE.Group();
+  const shaft = mesh(new THREE.CylinderGeometry(0.26, 0.26, 9.4, 18), M.steelDark);
+  shaft.rotation.z = Math.PI / 2; g.add(shaft);
+  XS.forEach((x, i) => {
+    for (const dx of [-0.3, 0.3]) {
+      const j = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.16, 18), M.steel);
+      j.rotation.z = Math.PI / 2; j.position.x = x + dx; g.add(j);
+    }
+    const lobe = mesh(LOBE_GEO, M.steel);
+    lobe.position.x = x;
+    lobe.rotation.x = THREE.MathUtils.degToRad(180 - centresDeg[i] / 2);
+    g.add(lobe);
+  });
+  return g;
+}
+const camEx = explodable(buildCam(EX_C), new THREE.Vector3(0, 7.3, 0));   // exhaust cam
+const camIn = explodable(buildCam(IN_C), new THREE.Vector3(0, 7.3, 0));   // intake cam
+const camExBaseZ = 0.62, camInBaseZ = -0.62, camY = 5.55;
+camEx.position.set(0, camY, camExBaseZ);
+camIn.position.set(0, camY, camInBaseZ);
+camEx.userData.base.set(0, camY, camExBaseZ);
+camIn.userData.base.set(0, camY, camInBaseZ);
+camEx.userData.zSpread = 1.0; camIn.userData.zSpread = -1.0;
+engine.add(camEx); engine.add(camIn);
+
+// ---------------------------------------------------------------------------
+// Valves (8) — exhaust front, intake back; lift driven by cam timing
+// ---------------------------------------------------------------------------
+const springMat = M.copper.clone(); springMat.transparent = true; springMat.opacity = 0.82;
+function buildValve() {
+  const g = new THREE.Group();
+  const stem = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 12), M.steel); stem.position.y = 0.65; g.add(stem);
+  const head = mesh(new THREE.CylinderGeometry(0.3, 0.18, 0.16, 20), M.steelDark); head.position.y = -0.02; g.add(head);
+  const spring = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.7, 14, 1, true), springMat);
+  spring.position.y = 0.7; g.add(spring);
+  const ret = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 14), M.steel); ret.position.y = 1.1; g.add(ret);
+  return g;
+}
+const exValves = [], inValves = [];
+const exGroup = explodable(new THREE.Group(), new THREE.Vector3(0, 6.0, 0));
+const inGroup = explodable(new THREE.Group(), new THREE.Vector3(0, 6.0, 0));
+exGroup.userData.zSpread = 1.5; inGroup.userData.zSpread = -1.5;
+const valveY = 4.55;
+for (const x of XS) {
+  const ve = buildValve(); ve.position.set(x, valveY, 0.62); exGroup.add(ve); exValves.push(ve);
+  const vi = buildValve(); vi.position.set(x, valveY, -0.62); inGroup.add(vi); inValves.push(vi);
+}
+exGroup.position.set(0, 0, 0.62); exGroup.userData.base.set(0, 0, 0.62);
+inGroup.position.set(0, 0, -0.62); inGroup.userData.base.set(0, 0, -0.62);
+engine.add(exGroup); engine.add(inGroup);
+
+// ---------------------------------------------------------------------------
+// Spark plugs (4) — central, between the cams
+// ---------------------------------------------------------------------------
+const plugGroup = explodable(new THREE.Group(), new THREE.Vector3(0, 8.6, 0));
+for (const x of XS) {
+  const pl = new THREE.Group();
+  const hex = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 6), M.steelDark); hex.position.y = 0.2; pl.add(hex);
+  const ins = mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.6, 16), M.ceramic); ins.position.y = 0.62; pl.add(ins);
+  const top = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 12), M.steel); top.position.y = 0.98; pl.add(top);
+  const thread = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 14), M.steel); thread.position.y = -0.12; pl.add(thread);
+  const tip = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), M.steel); tip.position.y = -0.33; pl.add(tip);
+  pl.position.set(x, 5.55, 0); plugGroup.add(pl);
+}
+engine.add(plugGroup);
+
+// ---------------------------------------------------------------------------
+// Cam-cover badge: embossed "Z1 900" + engraved "Nick" (real 3D lettering)
+// ---------------------------------------------------------------------------
+const nickMat = new THREE.MeshStandardMaterial({ color: 0x0e7d42, metalness: 0.45, roughness: 0.4 });
+new FontLoader().load(
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json',
+  (font) => {
+    function badge(str, size, mat) {
+      const geo = new TextGeometry(str, { font, size, height: 0.07, curveSegments: 5,
+        bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.014, bevelSegments: 2 });
+      geo.computeBoundingBox();
+      const c = new THREE.Vector3(); geo.boundingBox.getCenter(c);
+      geo.translate(-c.x, -c.y, -c.z);
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.set(-Math.PI / 2, 0, 0);   // lie flat on the cover, raised letters facing up, reading from the front
+      return m;
+    }
+    const z1 = badge('Z1 900', 0.62, M.aluPolish); z1.position.set(0, 6.74, -0.2); coverGroup.add(z1);
+    const nick = badge('Nick', 0.34, nickMat);     nick.position.set(0, 6.73, 0.92); coverGroup.add(nick);
+  },
+  undefined,
+  (err) => console.warn('badge font failed to load — engine still works', err)
+);
+
+// ---------------------------------------------------------------------------
+// State + UI
+// ---------------------------------------------------------------------------
+const state = { explode: 0, rpm: 0, paused: false, spin: true, ghost: true };
+let theta = 0, tSec = 0;             // crank angle (radians), wall-clock accumulator
+
+const $ = (id) => document.getElementById(id);
+const expV = $('explodeV'), rpmV = $('rpmV');
+$('explode').addEventListener('input', e => { state.explode = e.target.value / 100; expV.textContent = e.target.value + '%'; });
+$('rpm').addEventListener('input', e => {
+  state.rpm = e.target.value / 100;
+  rpmV.textContent = Math.round(1000 + state.rpm * 8000).toLocaleString() + ' rpm';
+});
+$('pause').addEventListener('click', e => { state.paused = !state.paused; e.target.textContent = state.paused ? '▶ Play' : '⏸ Pause'; e.target.classList.toggle('on', state.paused); });
+$('spin').addEventListener('click', e => { state.spin = !state.spin; e.target.classList.toggle('on', state.spin); });
+$('ghostBtn').addEventListener('click', e => { state.ghost = !state.ghost; e.target.classList.toggle('on', state.ghost); });
+$('reset').addEventListener('click', () => { camera.position.set(15, 9, 21); controls.target.set(0, 3, 0); });
+
+// ---------------------------------------------------------------------------
+// Kinematics helpers
+// ---------------------------------------------------------------------------
+const A = new THREE.Vector3(), B = new THREE.Vector3(), dir = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+
+// smooth cam-lift pulse: 1 around centre C, 0 outside a window W (degrees), over a 720° cycle
+function lift(crankDeg, C, W) {
+  let d = ((crankDeg - C) % 720 + 720) % 720; if (d > 360) d -= 720;
+  if (Math.abs(d) > W / 2) return 0;
+  return 0.5 * (1 + Math.cos(2 * Math.PI * d / W));
+}
+
+// ---------------------------------------------------------------------------
+// Animate
+// ---------------------------------------------------------------------------
+const clock = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const s = state.explode;
+
+  // visual crank speed (slowed for viewing); idle has a cammy "lope" that fades with revs
+  tSec += dt;
+  const wBase = 3.2 + state.rpm * 13.8;
+  const lope = 1 + 0.17 * (1 - state.rpm) * Math.sin(tSec * 5.0);
+  if (!state.paused) theta += dt * wBase * lope;
+  const degCrank = THREE.MathUtils.radToDeg(theta);
+
+  // crankshaft spins about its X axis
+  crankGroup.rotation.x = theta;
+
+  // pistons + rods (slider-crank, exact so the rod always fits)
+  for (let i = 0; i < N; i++) {
+    const th = theta + PHASE[i];
+    const yc = CR * Math.cos(th), zc = CR * Math.sin(th);          // crank-pin offset
+    const yp = yc + Math.sqrt(ROD * ROD - (CR * Math.sin(th)) ** 2); // piston-pin height
+    pistons[i].position.y = yp;
+    A.set(XS[i], yc, zc);                       // crank pin (mechanism stays centred)
+    B.set(XS[i], yp, 0);                        // piston pin
+    dir.subVectors(B, A).normalize();
+    q.setFromUnitVectors(UP, dir);
+    rods[i].position.copy(A);
+    rods[i].quaternion.copy(q);
+  }
+
+  // camshafts turn at half crank speed (each valve's timing is cut into its lobe angle)
+  camEx.rotation.x = theta / 2;
+  camIn.rotation.x = theta / 2;
+
+  // valve lift — same events the lobes are indexed to, so a valve is pressed down exactly
+  // while its lobe nose sweeps through bottom-dead-centre onto the follower.
+  for (let i = 0; i < N; i++) {
+    exValves[i].position.y = -0.5 * lift(degCrank, EX_C[i], 248);
+    inValves[i].position.y = -0.5 * lift(degCrank, IN_C[i], 248);
+  }
+
+  // explosion offsets + z-spread
+  for (const { obj, vec } of explodeList) {
+    const b = obj.userData.base;
+    obj.position.set(b.x, b.y + vec.y * s, b.z + (obj.userData.zSpread || 0) * s);
+  }
+
+  // ghost the outer cases as they separate
+  const op = state.ghost ? THREE.MathUtils.lerp(1, 0.12, s) : 1;
+  for (const m of ghostMats) { m.opacity = op; m.depthWrite = op > 0.97; }
+
+  // gentle presentation spin + ease camera target up while exploding
+  if (state.spin) engine.rotation.y += dt * 0.18;
+  controls.target.lerp(_tmpTarget.set(0, 2.6 + s * 4.2, 0), 0.05);
+
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+const _tmpTarget = new THREE.Vector3();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+document.getElementById('load').style.display = 'none';
+tick();
+</script>
+</body>
+</html>
